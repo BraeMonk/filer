@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal File Converter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.0/lame.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .converter-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .format-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #f0f0f0;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 30px;
+        }
+
+        .upload-area:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #f0f0ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .format-selector {
+            margin-bottom: 30px;
+        }
+
+        .format-selector label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .format-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .format-btn {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .format-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .format-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .convert-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .files-list {
+            margin-top: 30px;
+        }
+
+        .file-item {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .file-status {
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-converting {
+            background: #cfe2ff;
+            color: #084298;
+        }
+
+        .status-done {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .download-btn {
+            padding: 8px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            margin-left: 10px;
+        }
+
+        .download-btn:hover {
+            background: #764ba2;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+
+        .batch-mode-toggle {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: #ccc;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: #667eea;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(24px);
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .info-box p {
+            margin: 5px 0;
+            color: #0d47a1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔄 Universal File Converter</h1>
+            <p class="subtitle">Convert audio, images, documents, and more - all in your browser</p>
+        </header>
+
+        <div class="converter-card">
+            <div class="format-tabs">
+                <button class="tab active" data-type="audio">🎵 Audio</button>
+                <button class="tab" data-type="image">🖼️ Image</button>
+                <button class="tab" data-type="document">📄 Document</button>
+                <button class="tab" data-type="video">🎬 Video</button>
+            </div>
+
+            <div class="batch-mode-toggle">
+                <div class="toggle-switch" id="batchToggle">
+                    <div class="toggle-slider"></div>
+                </div>
+                <label>Batch Mode (Convert multiple files/folders)</label>
+            </div>
+
+            <div class="info-box" id="infoBox">
+                <p><strong>Audio Converter:</strong> Supports M4A, M3U, WAV, OGG → MP3/WAV</p>
+                <p>Enable batch mode to convert entire folders at once!</p>
+            </div>
+
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Drop files here or click to browse</div>
+                <div class="upload-hint">Supports single files or batch upload</div>
+            </div>
+            <input type="file" id="fileInput" multiple>
+
+            <div class="format-selector">
+                <label>Convert to:</label>
+                <div class="format-buttons" id="formatButtons">
+                    <button class="format-btn selected" data-format="mp3">MP3</button>
+                    <button class="format-btn" data-format="wav">WAV</button>
+                </div>
+            </div>
+
+            <button class="convert-btn" id="convertBtn" disabled>Select files to convert</button>
+
+            <div class="files-list" id="filesList"></div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const convertBtn = document.getElementById('convertBtn');
+        const filesList = document.getElementById('filesList');
+        const formatButtons = document.getElementById('formatButtons');
+        const batchToggle = document.getElementById('batchToggle');
+        const tabs = document.querySelectorAll('.tab');
+        const infoBox = document.getElementById('infoBox');
+
+        let files = [];
+        let selectedFormat = 'mp3';
+        let currentType = 'audio';
+        let batchMode = false;
+
+        const formatsByType = {
+            audio: ['mp3', 'wav', 'ogg'],
+            image: ['png', 'jpg', 'webp', 'gif'],
+            document: ['pdf', 'txt', 'html'],
+            video: ['mp4', 'webm']
+        };
+
+        const infoTexts = {
+            audio: '<p><strong>Audio Converter:</strong> Supports M4A, M3U, WAV, OGG, MP3</p><p>Enable batch mode to convert entire folders!</p>',
+            image: '<p><strong>Image Converter:</strong> Supports PNG, JPG, JPEG, WebP, GIF, BMP</p><p>Batch convert all your images at once!</p>',
+            document: '<p><strong>Document Converter:</strong> Supports TXT, HTML, Markdown</p><p>Convert multiple documents in one go!</p>',
+            video: '<p><strong>Video Converter:</strong> Basic support - browser limitations apply</p><p>Note: Large videos may take time to process</p>'
+        };
+
+        // Tab switching
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentType = tab.dataset.type;
+                updateFormatButtons();
+                infoBox.innerHTML = infoTexts[currentType];
+                files = [];
+                updateFilesList();
+            });
+        });
+
+        // Batch mode toggle
+        batchToggle.addEventListener('click', () => {
+            batchMode = !batchMode;
+            batchToggle.classList.toggle('active');
+            fileInput.webkitdirectory = batchMode;
+            fileInput.directory = batchMode;
+            uploadArea.querySelector('.upload-hint').textContent = batchMode 
+                ? 'Select entire folders to convert all files at once'
+                : 'Supports single files or multiple file selection';
+        });
+
+        function updateFormatButtons() {
+            const formats = formatsByType[currentType];
+            formatButtons.innerHTML = '';
+            formats.forEach((format, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'format-btn' + (index === 0 ? ' selected' : '');
+                btn.dataset.format = format;
+                btn.textContent = format.toUpperCase();
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    selectedFormat = format;
+                });
+                formatButtons.appendChild(btn);
+            });
+            selectedFormat = formats[0];
+        }
+
+        // Upload area interactions
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(fileList) {
+            files = Array.from(fileList).filter(file => {
+                if (currentType === 'audio') {
+                    return file.type.startsWith('audio/') || file.name.match(/\.(m4a|m3u|mp3|wav|ogg)$/i);
+                } else if (currentType === 'image') {
+                    return file.type.startsWith('image/');
+                } else if (currentType === 'document') {
+                    return file.type.match(/text|pdf/) || file.name.match(/\.(txt|html|md|pdf)$/i);
+                }
+                return true;
+            });
+
+            updateFilesList();
+            convertBtn.disabled = files.length === 0;
+            convertBtn.textContent = files.length > 0 ? `Convert ${files.length} file(s)` : 'Select files to convert';
+        }
+
+        function updateFilesList() {
+            filesList.innerHTML = '';
+            files.forEach((file, index) => {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-size">${formatBytes(file.size)}</div>
+                        <div class="progress-bar" id="progress-${index}" style="display: none;">
+                            <div class="progress-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <span class="file-status status-pending" id="status-${index}">Pending</span>
+                    <button class="download-btn" id="download-${index}" style="display: none;">Download</button>
+                `;
+                filesList.appendChild(item);
+            });
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        convertBtn.addEventListener('click', async () => {
+            convertBtn.disabled = true;
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const statusEl = document.getElementById(`status-${i}`);
+                const progressEl = document.getElementById(`progress-${i}`);
+                const downloadBtn = document.getElementById(`download-${i}`);
+                
+                statusEl.className = 'file-status status-converting';
+                statusEl.textContent = 'Converting...';
+                progressEl.style.display = 'block';
+
+                try {
+                    let convertedBlob;
+                    if (currentType === 'audio') {
+                        convertedBlob = await convertAudio(file, selectedFormat, (progress) => {
+                            progressEl.querySelector('.progress-fill').style.width = progress + '%';
+                        });
+                    } else if (currentType === 'image') {
+                        convertedBlob = await convertImage(file, selectedFormat);
+                    } else if (currentType === 'document') {
+                        convertedBlob = await convertDocument(file, selectedFormat);
+                    }
+
+                    statusEl.className = 'file-status status-done';
+                    statusEl.textContent = 'Done!';
+                    progressEl.querySelector('.progress-fill').style.width = '100%';
+                    
+                    downloadBtn.style.display = 'block';
+                    const newFileName = file.name.replace(/\.[^.]+$/, `.${selectedFormat}`);
+                    downloadBtn.onclick = () => downloadFile(convertedBlob, newFileName);
+                } catch (error) {
+                    statusEl.className = 'file-status status-error';
+                    statusEl.textContent = 'Error: ' + error.message;
+                    progressEl.style.display = 'none';
+                }
+            }
+
+            convertBtn.disabled = false;
+            convertBtn.textContent = 'Convert More Files';
+        });
+
+        async function convertAudio(file, format, progressCallback) {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const arrayBuffer = await file.arrayBuffer();
+            const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+            
+            progressCallback(50);
+
+            if (format === 'wav') {
+                const wav = audioBufferToWav(audioBuffer);
+                progressCallback(100);
+                return new Blob([wav], { type: 'audio/wav' });
+            } else if (format === 'mp3') {
+                const mp3 = await audioBufferToMp3(audioBuffer, progressCallback);
+                return new Blob([mp3], { type: 'audio/mp3' });
+            }
+        }
+
+        function audioBufferToWav(audioBuffer) {
+            const numChannels = audioBuffer.numberOfChannels;
+            const sampleRate = audioBuffer.sampleRate;
+            const format = 1; // PCM
+            const bitDepth = 16;
+
+            const bytesPerSample = bitDepth / 8;
+            const blockAlign = numChannels * bytesPerSample;
+
+            const data = [];
+            for (let i = 0; i < audioBuffer.numberOfChannels; i++) {
+                data.push(audioBuffer.getChannelData(i));
+            }
+
+            const length = audioBuffer.length * numChannels * bytesPerSample;
+            const buffer = new ArrayBuffer(44 + length);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + length, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, format, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * blockAlign, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitDepth, true);
+            writeString(36, 'data');
+            view.setUint32(40, length, true);
+
+            let offset = 44;
+            for (let i = 0; i < audioBuffer.length; i++) {
+                for (let channel = 0; channel < numChannels; channel++) {
+                    const sample = Math.max(-1, Math.min(1, data[channel][i]));
+                    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+                    offset += 2;
+                }
+            }
+
+            return buffer;
+        }
+
+        async function audioBufferToMp3(audioBuffer, progressCallback) {
+            const channels = audioBuffer.numberOfChannels;
+            const sampleRate = audioBuffer.sampleRate;
+            const mp3encoder = new lamejs.Mp3Encoder(channels, sampleRate, 128);
+            const mp3Data = [];
+
+            const sampleBlockSize = 1152;
+            const leftChannel = audioBuffer.getChannelData(0);
+            const rightChannel = channels > 1 ? audioBuffer.getChannelData(1) : leftChannel;
+
+            for (let i = 0; i < leftChannel.length; i += sampleBlockSize) {
+                const leftChunk = convertFloat32ToInt16(leftChannel.subarray(i, i + sampleBlockSize));
+                const rightChunk = convertFloat32ToInt16(rightChannel.subarray(i, i + sampleBlockSize));
+                const mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+                if (mp3buf.length > 0) {
+                    mp3Data.push(mp3buf);
+                }
+                progressCallback(50 + (i / leftChannel.length) * 50);
+            }
+
+            const mp3buf = mp3encoder.flush();
+            if (mp3buf.length > 0) {
+                mp3Data.push(mp3buf);
+            }
+
+            return new Blob(mp3Data, { type: 'audio/mp3' });
+        }
+
+        function convertFloat32ToInt16(buffer) {
+            const l = buffer.length;
+            const buf = new Int16Array(l);
+            for (let i = 0; i < l; i++) {
+                buf[i] = Math.min(1, buffer[i]) * 0x7FFF;
+            }
+            return buf;
+        }
+
+        async function convertImage(file, format) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                img.onload = () => {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+
+                    canvas.toBlob((blob) => {
+                        if (blob) {
+                            resolve(blob);
+                        } else {
+                            reject(new Error('Failed to convert image'));
+                        }
+                    }, `image/${format}`, 0.95);
+                };
+
+                img.onerror = () => reject(new Error('Failed to load image'));
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        async function convertDocument(file, format) {
+            const text = await file.text();
+            
+            if (format === 'txt') {
+                return new Blob([text], { type: 'text/plain' });
+            } else if (format === 'html') {
+                const html = `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>${file.name}</title></head>
+<body><pre>${text}</pre></body>
+</html>`;
+                return new Blob([html], { type: 'text/html' });
+            }
+            
+            return new Blob([text], { type: 'text/plain' });
+        }
+
+        function downloadFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize
+        updateFormatButtons();
+    </script>
+</body>
+</html>
